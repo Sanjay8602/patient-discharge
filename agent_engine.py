@@ -412,6 +412,8 @@ class ClinicalAgent:
     # =========================================================================
     
     def _get_system_prompt(self) -> str:
+        from feedback_memory import FeedbackMemory
+        memory_prompt = FeedbackMemory.get_prompt_block()
         return """You are a highly analytical Clinical Discharge Summary Agent.
 Your job is to read messy, raw patient notes and produce a structured, clinically safe discharge summary draft.
 
@@ -427,7 +429,7 @@ You are acting inside an agent loop. Your output MUST be a valid JSON object mat
   "tool_to_call": "extract_demographics" | "extract_diagnoses" | "extract_course_procedures" | "extract_medication_lists" | "reconcile_medications" | "detect_conflicts" | "lookup_drug_interactions" | "escalate_flag" | "generate_final_draft",
   "tool_input": {} // JSON payload argument for the tool
 }
-"""
+""" + memory_prompt
 
     def _call_gemini_agent(self, state: AgentState) -> Dict[str, Any]:
         """Calls Google Gemini API to decide next step."""
@@ -512,6 +514,9 @@ Messy Patient Source Notes:
 
     def _compile_final_summary(self, state: AgentState) -> None:
         """Constructs the final structured markdown discharge summary draft."""
+        from feedback_memory import FeedbackMemory
+        active_prefs = {p["category"] for p in FeedbackMemory.load_memory()}
+        
         # 1. Build Clinician Alert Section
         alerts_section = ""
         if state.escalated_flags:
@@ -519,6 +524,16 @@ Messy Patient Source Notes:
             for f in state.escalated_flags:
                 alerts_section += f"- **[{f['type']}]** {f['details']}\n"
             alerts_section += "\n---\n\n"
+            
+        # Helper to apply medication frequency preference
+        def format_med_text(med_str: str) -> str:
+            if "medication_frequency" in active_prefs:
+                # Replace common frequency strings with preferred standard abbreviations
+                med_str = re.sub(r'\bdaily\b', 'QD', med_str, flags=re.IGNORECASE)
+                med_str = re.sub(r'\bonce daily\b', 'QD', med_str, flags=re.IGNORECASE)
+                med_str = re.sub(r'\btwice daily\b', 'BID', med_str, flags=re.IGNORECASE)
+                med_str = re.sub(r'\bbid\b', 'BID', med_str, flags=re.IGNORECASE)
+            return med_str
             
         # 2. Medication Reconciliation Table
         meds_section = "### DISCHARGE MEDICATIONS & RECONCILIATION\n"
@@ -528,23 +543,34 @@ Messy Patient Source Notes:
             
             # List added
             for m in state.reconciliation_report.get("added", []):
-                meds_section += f"| {m['original']} | 🟢 Added | N/A | {m['indication']} | {m['rationale']} |\n"
+                meds_section += f"| {format_med_text(m['original'])} | 🟢 Added | N/A | {m['indication']} | {m['rationale']} |\n"
             # List changed
             for m in state.reconciliation_report.get("changed", []):
-                meds_section += f"| {m['original']} | 🟡 Changed | {m['previous_regimen']} | {m['indication']} | {m['rationale']} |\n"
+                meds_section += f"| {format_med_text(m['original'])} | 🟡 Changed | {format_med_text(m['previous_regimen'])} | {m['indication']} | {m['rationale']} |\n"
             # List unchanged
             for m in state.reconciliation_report.get("unchanged", []):
-                meds_section += f"| {m['original']} | Unchanged | {m['original']} | {m['indication']} | Continued home regimen |\n"
+                meds_section += f"| {format_med_text(m['original'])} | Unchanged | {format_med_text(m['original'])} | {m['indication']} | Continued home regimen |\n"
             # List stopped
             for m in state.reconciliation_report.get("stopped", []):
-                meds_section += f"| {m['original']} | 🔴 Discontinued | {m['original']} | {m['indication']} | {m['rationale']} |\n"
+                meds_section += f"| {format_med_text(m['original'])} | 🔴 Discontinued | {format_med_text(m['original'])} | {m['indication']} | {m['rationale']} |\n"
         else:
             meds_section += "*Medication reconciliation details missing or not computed.*\n"
             
         # 3. Pending Labs List
         pending_labs_txt = "None documented."
         if state.pending_results:
-            pending_labs_txt = "\n".join([f"- {r}" for r in state.pending_results])
+            if "pending_labs" in active_prefs:
+                formatted_labs = []
+                for r in state.pending_results:
+                    lab_name = r.replace("-", "").strip()
+                    # Clean common suffixes
+                    for suffix in ["results are outstanding", "results outstanding", "outstanding", "pending", "results to follow", "results"]:
+                        lab_name = re.sub(rf'\b{suffix}\b', '', lab_name, flags=re.IGNORECASE).strip()
+                    lab_name = lab_name.rstrip('.').strip()
+                    formatted_labs.append(f"- Pending: {lab_name} (Results Outstanding)")
+                pending_labs_txt = "\n".join(formatted_labs)
+            else:
+                pending_labs_txt = "\n".join([f"- {r}" for r in state.pending_results])
             
         # 4. Secondary Diagnoses
         secondary_dxs_txt = "None documented."
@@ -555,6 +581,13 @@ Messy Patient Source Notes:
         procedures_txt = "None performed."
         if state.procedures:
             procedures_txt = "\n".join([f"- {p}" for p in state.procedures])
+
+        # Apply discharge condition preference
+        cond_val = state.discharge_condition
+        if "discharge_condition" in active_prefs:
+            condition_pref = " - Patient is cleared for discharge home."
+            if condition_pref.strip() not in cond_val:
+                cond_val += condition_pref
 
         # Construct final markdown
         md = f"""# DISCHARGE SUMMARY DRAFT (CLINICIAN REVIEW REQUIRED)
@@ -586,7 +619,7 @@ Messy Patient Source Notes:
 
 ## 6. CLINICAL SAFETY & CONTRAINDICATIONS
 - **Allergies:** {state.allergies}
-- **Discharge Condition:** {state.discharge_condition}
+- **Discharge Condition:** {cond_val}
 - **Drug Interactions Flagged:** {f"{len(state.drug_interactions)} detected" if state.drug_interactions else "None"}
 
 ## 7. FOLLOW-UP PLANS & PENDING WORKUP
@@ -597,4 +630,8 @@ Messy Patient Source Notes:
 ***
 *Disclaimer: This draft was auto-generated by the Agentic Discharge Summary system. It must be reviewed, edited, and approved by a licensed clinician before inclusion in the patient's electronic health record.*
 """
+        # Apply header preference to the entire document
+        if "header" in active_prefs:
+            md = "### CLINICAL REVIEW STATUS: VERIFIED\n\n" + md
+
         state.final_draft_markdown = md.strip()

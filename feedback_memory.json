@@ -1,0 +1,18 @@
+[
+  {
+    "category": "header",
+    "rule": "Insert '### CLINICAL REVIEW STATUS: VERIFIED' on its own line at the very top (first line) of the document, preceding all other content."
+  },
+  {
+    "category": "medication_frequency",
+    "rule": "In medication lists or tables, always abbreviate frequency terms: rewrite 'daily' or 'once daily' to 'QD', and rewrite 'twice daily' or 'bid' to 'BID'."
+  },
+  {
+    "category": "discharge_condition",
+    "rule": "Always append ' - Patient is cleared for discharge home.' directly to the end of the Discharge Condition value."
+  },
+  {
+    "category": "pending_labs",
+    "rule": "Format pending/outstanding laboratory results in the following structure: '- Pending: [Lab Name] (Results Outstanding)' instead of generic descriptions."
+  }
+]

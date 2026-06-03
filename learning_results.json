@@ -1,0 +1,42 @@
+[
+  {
+    "iteration": 1,
+    "patient_name": "John Doe",
+    "levenshtein_distance": 143,
+    "normalized_edit_distance": 0.07295918367346939,
+    "reward": 0.9270408163265306,
+    "active_rules_count": 4
+  },
+  {
+    "iteration": 2,
+    "patient_name": "Jane Smith",
+    "levenshtein_distance": 37,
+    "normalized_edit_distance": 0.020544142143253747,
+    "reward": 0.9794558578567463,
+    "active_rules_count": 4
+  },
+  {
+    "iteration": 3,
+    "patient_name": "Robert Johnson",
+    "levenshtein_distance": 37,
+    "normalized_edit_distance": 0.02161214953271028,
+    "reward": 0.9783878504672897,
+    "active_rules_count": 4
+  },
+  {
+    "iteration": 4,
+    "patient_name": "Emily Davis",
+    "levenshtein_distance": 37,
+    "normalized_edit_distance": 0.020441988950276244,
+    "reward": 0.9795580110497237,
+    "active_rules_count": 4
+  },
+  {
+    "iteration": 5,
+    "patient_name": "Michael Brown",
+    "levenshtein_distance": 37,
+    "normalized_edit_distance": 0.020475926950747094,
+    "reward": 0.9795240730492529,
+    "active_rules_count": 4
+  }
+]

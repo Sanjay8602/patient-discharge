@@ -121,5 +121,48 @@ class TestClinicalAgent(unittest.TestCase):
         flag_types = [f["type"] for f in state.escalated_flags]
         self.assertIn("ITERATION_LIMIT_REACHED", flag_types)
 
+    def test_learning_loop(self):
+        from edit_metrics import EditMetrics
+        from doctor_sim import SimulatedDoctor
+        from feedback_memory import FeedbackMemory
+        
+        FeedbackMemory.clear_memory()
+        
+        # Test Levenshtein distance
+        dist = EditMetrics.calculate_levenshtein("Hello", "Hello World")
+        self.assertEqual(dist, 6)
+        
+        metrics = EditMetrics.compute_metrics("Hello", "Hello World")
+        self.assertAlmostEqual(metrics["reward"], 5/11) # 1 - 6/11 = 5/11
+        
+        # Test Simulated Doctor Review policies
+        draft = """
+# DISCHARGE SUMMARY DRAFT
+- **Discharge Condition:** Stable
+- Pending Results:
+- Blood culture pending
+- Medications: Lisinopril 10mg PO daily
+"""
+        doctor = SimulatedDoctor()
+        edited = doctor.review_draft(draft)
+        
+        # Assert doctor policies are correctly applied
+        self.assertTrue(edited.startswith("### CLINICAL REVIEW STATUS: VERIFIED"))
+        self.assertIn("QD", edited)
+        self.assertIn("cleared for discharge home", edited)
+        self.assertIn("Pending: Blood culture (Results Outstanding)", edited)
+        
+        # Test Feedback Memory learning and preference extraction
+        FeedbackMemory.learn_from_edit(draft, edited)
+        prefs = FeedbackMemory.load_memory()
+        categories = {p["category"] for p in prefs}
+        self.assertIn("header", categories)
+        self.assertIn("medication_frequency", categories)
+        self.assertIn("discharge_condition", categories)
+        self.assertIn("pending_labs", categories)
+        
+        # Reset memory after test run
+        FeedbackMemory.clear_memory()
+
 if __name__ == "__main__":
     unittest.main()

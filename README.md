@@ -22,12 +22,16 @@ The system is designed with a strict emphasis on clinical safety: it never inven
 ## File Architecture
 
 - [config.py](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/config.py): Configuration settings, model selection, and execution limits.
-- [pdf_parser.py](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/pdf_parser.py): Page-by-page PDF extraction and keyword structuring.
+- [pdf_parser.py](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/pdf_parser.py): Page-by-page PDF/TXT extraction and keyword structuring.
 - [tools.py](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/tools.py): Logic for medication reconciliation, drug interaction lookups, and conflict detection.
 - [agent_engine.py](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/agent_engine.py): Main agent loop, state tracking, and LLM/Simulated Engine dispatches.
+- [edit_metrics.py](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/edit_metrics.py): Levenshtein distance calculations and reward modeling.
+- [doctor_sim.py](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/doctor_sim.py): Simulated Doctor reviewer with hidden style preferences.
+- [feedback_memory.py](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/feedback_memory.py): Correction memory manager using `feedback_memory.json`.
+- [evaluate_learning.py](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/evaluate_learning.py): Batch evaluation harness simulating sequential learning.
 - [cli.py](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/cli.py): CLI interface to run the generator and output markdown reports and JSON traces.
 - [app.py](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/app.py): Streamlit clinician dashboard.
-- [test_agent.py](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/test_agent.py): Unit test suite for validation.
+- [test_agent.py](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/test_agent.py): Unit test suite for validation (including learning loop tests).
 - [requirements.txt](file:///c:/Users/sanju/OneDrive/Desktop/Papa%20Quotation/dribble/requirements.txt): List of dependencies.
 
 ---
