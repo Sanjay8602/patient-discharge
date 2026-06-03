@@ -116,3 +116,5 @@ powershell.cmd
 trace_log.json
 discharge_summary.md
 summary_draft.md
+
+sample_patient.txt

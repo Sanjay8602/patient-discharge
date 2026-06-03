@@ -204,7 +204,7 @@ class ClinicalAgent:
             
         elif tool_name == "extract_diagnoses":
             txt = state.patient_notes_text
-            state.principal_diagnosis = self._search_regex(txt, r"(?:Principal Diagnosis|Primary Diagnosis):\s*([A-Za-z0-9\s,\-\(\)]+)(?=\n|$)", "MISSING")
+            state.principal_diagnosis = self._search_regex(txt, r"(?:principal|primary|discharge|primary discharge)\s+diagnosis(?:\s+is|\s*:)\s*([A-Za-z0-9\s,\-\(\)]+)(?=\n|\.|$)", "MISSING")
             
             # Find secondary diagnoses
             sec_match = re.search(r"Secondary Diagnoses:\s*\n?((?:\s*-\s*[^\n]+\n?)+)", txt, re.IGNORECASE)
@@ -241,14 +241,14 @@ class ClinicalAgent:
             txt = state.patient_notes_text
             
             # Admission Meds extraction
-            admit_match = re.search(r"(?:Admission Medications|Active Medications on Admission|Home Medications):\s*\n?((?:\s*-\s*[^\n]+\n?)+)", txt, re.IGNORECASE)
+            admit_match = re.search(r"(?:Admission Medications|Active Medications on Admission|Home Medications)[^:]*:\s*\n?((?:\s*-\s*[^\n]+\n?)+)", txt, re.IGNORECASE)
             if admit_match:
                 state.admission_medications = [m.replace('-', '').strip() for m in admit_match.group(1).split('\n') if m.strip()]
             else:
                 state.admission_medications = []
                 
             # Discharge Meds extraction
-            discharge_match = re.search(r"(?:Discharge Medications|Medications on Discharge|Active Orders):\s*\n?((?:\s*-\s*[^\n]+\n?)+)", txt, re.IGNORECASE)
+            discharge_match = re.search(r"(?:Discharge Medications|Medications on Discharge|Active Orders)[^:]*:\s*\n?((?:\s*-\s*[^\n]+\n?)+)", txt, re.IGNORECASE)
             if discharge_match:
                 state.discharge_medications = [m.replace('-', '').strip() for m in discharge_match.group(1).split('\n') if m.strip()]
             else:

@@ -184,20 +184,26 @@ st.sidebar.markdown("---")
 st.sidebar.markdown("### 📂 Document Source")
 
 # Choose input method
-source_method = st.sidebar.radio("Load Patient Source Document:", ["Use Sample Patient Note", "Upload Note PDF"])
+source_method = st.sidebar.radio("Load Patient Source Document:", ["Use Sample Patient Note", "Upload Note File"])
 
 source_notes_text = ""
 selected_filename = ""
 
 if source_method == "Use Sample Patient Note":
-    # Look for patient_2.pdf in current directory
+    # Present a selection of sample files in the workspace
+    samples = []
+    if os.path.exists("sample_patient.txt"):
+        samples.append("sample_patient.txt")
     if os.path.exists("patient_2.pdf"):
-        selected_filename = "patient_2.pdf"
-        st.sidebar.success("Found sample: `patient_2.pdf`")
+        samples.append("patient_2.pdf")
+        
+    if samples:
+        selected_filename = st.sidebar.selectbox("Select Sample Note:", samples)
+        st.sidebar.success(f"Selected: `{selected_filename}`")
     else:
-        st.sidebar.warning("Sample `patient_2.pdf` not found. Please upload a note PDF.")
+        st.sidebar.warning("No sample files found in workspace.")
 else:
-    uploaded_file = st.sidebar.file_uploader("Upload Patient Note PDF", type="pdf")
+    uploaded_file = st.sidebar.file_uploader("Upload Patient Note (PDF or TXT)", type=["pdf", "txt"])
     if uploaded_file:
         selected_filename = uploaded_file.name
         # Write to temporary file for PDFParser to read

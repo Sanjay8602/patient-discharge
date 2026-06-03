@@ -253,9 +253,7 @@ class ClinicalTools:
             
         # 2. Look for discordant primary diagnoses
         dx_patterns = [
-            r"principal diagnosis:\s*([a-zA-Z0-9\s,\-\(\)]+)(?=\n|$)",
-            r"primary diagnosis:\s*([a-zA-Z0-9\s,\-\(\)]+)(?=\n|$)",
-            r"discharge diagnosis:\s*([a-zA-Z0-9\s,\-\(\)]+)(?=\n|$)"
+            r"(?:principal|primary|discharge|primary discharge)\s+diagnosis(?:\s+is|\s*:)\s*([a-zA-Z0-9\s,\-\(\)]+)(?=\n|\.|$)"
         ]
         
         found_diagnoses = []

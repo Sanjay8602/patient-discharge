@@ -7,10 +7,17 @@ class PDFParser:
     
     @staticmethod
     def extract_text_from_pdf(pdf_path: str) -> str:
-        """Extracts all text from a PDF file page-by-page."""
+        """Extracts all text from a PDF file page-by-page, or reads as plain text if it is a .txt file."""
         if not os.path.exists(pdf_path):
-            raise FileNotFoundError(f"PDF file not found at: {pdf_path}")
+            raise FileNotFoundError(f"File not found at: {pdf_path}")
             
+        if pdf_path.lower().endswith('.txt'):
+            try:
+                with open(pdf_path, 'r', encoding='utf-8', errors='ignore') as f:
+                    return f.read()
+            except Exception as txt_err:
+                raise IOError(f"Failed to read text file {pdf_path}: {str(txt_err)}")
+                
         full_text = []
         try:
             with open(pdf_path, 'rb') as f:
